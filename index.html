@@ -343,7 +343,7 @@
               </div>
               <label class="check"><input type="checkbox" id="fillbots"> Fill arena with 2 bots too</label>
               <div id="netstatus"></div>
-              <button id="copycode" class="chipbtn">COPY INVITE CODE</button>
+              <button id="copycode" class="chipbtn">COPY INVITE LINK</button>
             </div>
           </div>
           <details>
@@ -2793,6 +2793,15 @@ function makeCode(){
   return s;
 }
 function peerId(code){return 'arrowfall-arena-'+code.toLowerCase();}
+/* Canonical public home of the game. The invite always points here (not at
+   whatever address this copy happens to be running from — an APK file://
+   page or an embedded preview has no shareable address of its own), so the
+   copied link works the same from the browser, the APK, or anywhere else.
+   Opening it lands on ?room=CODE, which auto-joins below. */
+const PUBLIC_GAME_URL='https://detectivetachi.github.io/arrowfall-arena/';
+function inviteLink(code){
+  return PUBLIC_GAME_URL+'?room='+encodeURIComponent((code||'').trim().toUpperCase());
+}
 function closeNet(){
   try{if(Net.conn)Net.conn.close();}catch(_){}
   try{if(Net.peer)Net.peer.destroy();}catch(_){}
@@ -2874,7 +2883,7 @@ function createRoomInner(){
   Net.peer=new Peer(peerId(Net.code),{debug:0});
   Net.peer.on('open',()=>{
     $('createroom').disabled=false;
-    netStatus('Room code <span class="code">'+Net.code+'</span><br>Send it to your friend — waiting for them to join…');
+    netStatus('Room code <span class="code">'+Net.code+'</span><br>Tap COPY INVITE LINK and send it to your friend — waiting for them to join…');
     $('copycode').style.display='block';
   });
   Net.peer.on('connection',conn=>{
@@ -3022,11 +3031,14 @@ $('createroom').addEventListener('click',createRoom);
 $('joinroom').addEventListener('click',()=>joinRoom($('joincode').value));
 $('joincode').addEventListener('keydown',e=>{if(e.key==='Enter')joinRoom($('joincode').value);e.stopPropagation();});
 $('copycode').addEventListener('click',async()=>{
-  const text='Join my Arrowfall Arena duel! Open the game, tap JOIN and enter room code: '+Net.code;
-  try{await navigator.clipboard.writeText(text);toast('Invite copied — send it to your friend!');}
+  if(!Net.code){toast('Create a room first!');return;}
+  const text=inviteLink(Net.code);
+  try{await navigator.clipboard.writeText(text);toast('Invite link copied — send it to your friend!');}
   catch(_){
     const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);
-    ta.select();try{document.execCommand('copy');toast('Invite copied!');}catch(__){toast('Room code: '+Net.code,4000);}
+    ta.select();
+    try{document.execCommand('copy');toast('Invite link copied — send it to your friend!');}
+    catch(__){toast(text,6000);}
     ta.remove();
   }
 });
