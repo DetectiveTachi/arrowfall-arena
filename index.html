@@ -193,6 +193,18 @@
   #lobbybar.show{display:block}
   #lobbybar b{color:#ffe9b0}
   #lobbybar .vs{color:#5eead4;font-weight:700}
+  /* 4-player lobby: one card per slot (P1 host + up to 3 guests) */
+  .lobbyslots{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:7px 0 5px;text-align:left}
+  .lobbyslot{min-width:0;background:rgba(36,29,77,.72);border:2px solid #000;outline:1px solid #4c3f7d;border-radius:4px;padding:5px 7px;line-height:1.3}
+  .lobbyslot .ptag{font-size:9px;font-weight:700;letter-spacing:.1em;color:#5eead4}
+  .lobbyslot .who{font-size:12px;font-weight:700;color:#ffe9b0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lobbyslot .role{font-size:9px;color:#9d8fd0;letter-spacing:.06em}
+  .lobbyslot.empty{opacity:.55}.lobbyslot.empty .who{color:#9d8fd0}
+  .lobbyslot.bot .who{color:#c4b5fd}
+  .lobbyslot.you{outline:2px solid #ffb703}
+  .lobbyslot.team0{box-shadow:inset 4px 0 0 #ef4444}
+  .lobbyslot.team1{box-shadow:inset 4px 0 0 #3b82f6}
+  .lobbyslot.team0 .ptag{color:#fca5a5}.lobbyslot.team1 .ptag{color:#93c5fd}
   details{margin-top:9px;text-align:left;background:rgba(10,9,32,.78);border:2px solid #000;outline:1px solid #4c3f7d;border-radius:4px;padding:6px 10px}
   summary{font-weight:700;font-size:10px;color:#ffe9b0;cursor:pointer;padding:6px 0;min-height:30px;letter-spacing:.08em}
   details .how{font-size:15px;line-height:1.35;color:#e6defc}
@@ -384,14 +396,18 @@
               <button id="startsolo" class="bigbtn">▶ START SOLO</button>
             </div>
             <div class="card">
-              <h2><span class="dot">◆</span> ONLINE 1V1</h2>
+              <h2><span class="dot">◆</span> ONLINE · UP TO 4P</h2>
               <button id="createroom" class="bigbtn teal" style="margin-top:0">CREATE ROOM</button>
               <div class="joinrow">
                 <input id="joincode" maxlength="5" placeholder="CODE" autocomplete="off" autocapitalize="characters" aria-label="Room code">
                 <button id="joinroom" class="chipbtn" style="font-size:11px">JOIN</button>
               </div>
-              <label class="check"><input type="checkbox" id="fillbots"> Fill arena with 2 bots too</label>
-              <div class="lbl">Pick your character above — your friend picks theirs when they join.</div>
+              <div class="lbl">Mode (host picks)</div>
+              <div class="seg" id="onlinemode" role="group" aria-label="Online mode">
+                <button data-v="ffa" class="on">FFA · 2–4P</button><button data-v="teams">TEAMS 2V2</button>
+              </div>
+              <label class="check"><input type="checkbox" id="fillbots"> Fill empty slots with bots</label>
+              <div class="lbl">One invite link, up to 3 friends (P2–P4) — everyone picks their own archer. Teams: 🔴 P1+P2 vs 🔵 P3+P4, no friendly fire.</div>
               <div id="netstatus"></div>
               <button id="startonline" class="bigbtn">▶ START MATCH</button>
               <button id="copycode" class="chipbtn">COPY INVITE LINK</button>
@@ -406,7 +422,7 @@
               <b>DODGE</b> dashes with brief invincibility: dodge <i>into</i> an arrow to <b>catch it</b>.
               Land on a rival's head to <b>stomp</b> them. Run off one edge, you wrap around the other side.
               There are <b>30 arenas</b> — scroll the arena grid, filter by region, search, or hit 🎲 RANDOM. Every arena has its own layout, animated scenery, <b>theme song</b> and a <b>gimmick</b>: Damascus' fountain lifts you and its awnings bounce, Manama's boat carries you over waves, Riyadh has sandstorm gusts, Tokyo's AC vents float you (mind the train!), Jerusalem's market awnings spring under Palestinian flags, Cairo's felucca sails the Nile, Petra's stone crumbles, Rio's carnival pads bounce, Antarctica's ice springs — and 21 more. Crates drop <b>upgrades</b>: bomb, laser, triple, bounce &amp; big arrows, shields, wings, speed boots, invisibility cloak and magnet. <b>World tour</b> shuffles all 30 arenas with no repeats until you've seen them all.
-              Every arena is alive — boats drift, traffic streams, chimneys smoke, snow and petals fall — and the <b>🎵 MUSIC / 🏹 SFX sliders</b> in the menu set the mix (music starts loud!). Win rounds back-to-back to build a <b>🔥 streak</b> while the crowd goes wild.
+              Every arena is alive — boats drift, traffic streams, chimneys smoke, snow and petals fall — and the <b>🎵 MUSIC / 🏹 SFX sliders</b> in the menu set the mix (music starts loud!). Win rounds back-to-back to build a <b>🔥 streak</b> while the crowd goes wild. <b>Online</b>: one invite link seats up to <b>4 players</b> — <b>FFA</b> free-for-all, or <b>TEAMS 2V2</b> (🔴 P1+P2 vs 🔵 P3+P4, arrows fly through teammates, first team to 5 crowns). The host can fill empty slots with bots.
             </div>
           </details>
           <div class="keys">Keyboard: ←→ / A D move · ↑↓ / W S aim · hold J or Z shoot · K / X / Space jump · L / C / Shift dodge</div>
@@ -891,6 +907,7 @@ const G={
   players:[], arrows:[], particles:[], texts:[], chest:null,
   chestT:9, shake:0, hitstop:0, slowmoT:0, banner:'', bannerSub:'',
   winnerIdx:-1, events:[], difficulty:1, localIdx:0, levelIdx:0, startLevelIdx:0, worldTour:true,
+  teamMode:false, teamScores:[0,0], winnerTeam:-1,   // TEAMS 2v2: 🔴 team 0 vs 🔵 team 1
   tourOrder:null, tourCycle:0,
   dyn:[], envCrumble:{state:'ok',t:0,timer:0}, envAnnounce:'', envT:0, fightT:0, countStage:-1,
 };
@@ -916,6 +933,9 @@ function makePlayer(idx,cfg){
   return {
     idx, name:cfg.name||ch.name, pal:ch, charId:ch.id, spriteImg:ch.img,
     isBot:!!cfg.bot, isGuest:!!cfg.guest,
+    slot:(cfg.slot!=null?cfg.slot:idx),                 // lobby slot P1..P4 (idx can compact in FFA)
+    team:(cfg.team!=null?cfg.team:null),                // 0 red / 1 blue in TEAMS, else null
+    remoteInput:{x:0,y:0,jump:false,dodge:false,shoot:false},
     x:0,y:0,vx:0,vy:0,w:12,h:18,facing:1,aim:0,aiming:false,
     alive:true,arrows:3,score:0,grounded:false,coyote:0,jumpBuf:0,wallDir:0,
     dodgeT:0,dodgeCd:0,invulnT:0,dropT:0,airJumps:0,runPh:0,squash:0,deadT:0,
@@ -926,11 +946,17 @@ function makePlayer(idx,cfg){
     tx:0,ty:0,
   };
 }
-/* Both online players may pick the same archer — then P1/P2 tags tell
+/* Everyone may pick the same archer — then P-tags (by lobby slot) tell
    them apart everywhere a name is shown. */
 function playerLabel(p){
-  return G.players.some(q=>q!==p&&q.charId===p.charId)?p.name+' P'+(p.idx+1):p.name;
+  return G.players.some(q=>q!==p&&q.charId===p.charId)?p.name+' P'+(p.slot+1):p.name;
 }
+/* ---- TEAMS 2v2 helpers ---- */
+const TEAM_NAMES=['RED','BLUE'],TEAM_COLORS=['#ef4444','#3b82f6'],TEAM_ICONS=['🔴','🔵'];
+function sameTeam(a,b){
+  return !!(G.teamMode&&a&&b&&a.team!=null&&a.team===b.team);
+}
+function teamOfSlot(slot){return slot<2?0:1;}   // P1+P2 red vs P3+P4 blue
 /* World tour: every arena once, shuffled, before any repeat. The arena
    you picked opens the tour; after all 30 (endless demo) it reshuffles
    without repeating the arena you just left. */
@@ -954,7 +980,7 @@ function tourLevelIdx(){
 }
 function resetRound(intro){
   applyLevel(G.worldTour?tourLevelIdx():selectedLevelIdx);
-  G.arrows.length=0;G.chest=null;G.chestT=rand(5,8);G.winnerIdx=-1;
+  G.arrows.length=0;G.chest=null;G.chestT=rand(5,8);G.winnerIdx=-1;G.winnerTeam=-1;
   G.players.forEach((p,i)=>{
     const s=SPAWNS[i%4];
     p.x=s.x;p.y=s.y+2;p.tx=s.x;p.ty=s.y+2;p.vx=0;p.vy=0;p.facing=s.f;p.aim=s.f>0?0:Math.PI;
@@ -985,18 +1011,19 @@ function showHint(){
   clearTimeout(hintTimer);
   hintTimer=setTimeout(()=>h.classList.remove('show'),3000);
 }
-function startMatch(configs,mode){
+function startMatch(configs,mode,opts){
   G.mode=mode;G.round=1;G.startLevelIdx=selectedLevelIdx;buildTour(selectedLevelIdx);
+  G.teamMode=!!(opts&&opts.teamMode);G.teamScores=[0,0];G.winnerTeam=-1;
   G.particles.length=0;G.texts.length=0;
   G.players=configs.map((c,i)=>makePlayer(i,c));
-  G.localIdx=(mode==='guest')?1:0;
+  G.localIdx=0; /* guest re-maps to its slot from the first snapshot */
   resetRound(true);
   $('menu').style.display='none';$('endcard').style.display='none';
   document.body.classList.add('playing');
   showHint();
 }
 function startDemo(){
-  G.mode='demo';fitArena();G.round=1;G.localIdx=-1;G.startLevelIdx=selectedLevelIdx;
+  G.mode='demo';G.teamMode=false;G.teamScores=[0,0];G.winnerTeam=-1;fitArena();G.round=1;G.localIdx=-1;G.startLevelIdx=selectedLevelIdx;
   buildTour(selectedLevelIdx);
   G.players=[selectedChar(),...botRoster()].slice(0,4)
     .map((ch,i)=>makePlayer(i,{bot:true,char:ch}));
@@ -1326,7 +1353,7 @@ function spawnArrow(p,angle,type){
   const sx=p.x+6+Math.cos(angle)*10,sy=p.y+8+Math.sin(angle)*10;
   G.arrows.push({
     id:nextArrowId++,x:sx,y:sy,vx:Math.cos(angle)*sp,vy:Math.sin(angle)*sp,
-    owner:p.idx,state:'fly',age:0,wraps:0,bomb:type==='bomb',type:type||'normal',
+    owner:p.idx,team:(p.team!=null?p.team:null),state:'fly',age:0,wraps:0,bomb:type==='bomb',type:type||'normal',
     bounces:type==='bounce'?1:0,hitIds:[],angle,tx:sx,ty:sy,
   });
 }
@@ -1344,6 +1371,9 @@ function fireArrow(p){
 
 function killPlayer(p,killerIdx,cause){
   if(!p.alive||G.phase!=='fight')return;
+  /* TEAMS: no friendly fire — a teammate's arrow/stomp/blast never kills
+     (or pops a shield). Self-hits and spikes still count. */
+  if(killerIdx!=null&&killerIdx>=0&&killerIdx!==p.idx&&sameTeam(G.players[killerIdx],p))return;
   if(p.shield&&cause!=='stomp'&&cause!=='spike'){
     p.shield=false;p.invulnT=.8;p.hitT=.35;
     p.vx=(p.facing>0?-2.6:2.6);p.vy=-2.4;
@@ -1359,7 +1389,7 @@ function killPlayer(p,killerIdx,cause){
   spawnParticles(p.x+6,p.y+9,'#ffffff',8,1.6,.7,0);
   for(let i=0;i<10;i++)G.particles.push({x:p.x+6,y:p.y+6,vx:rand(-1.6,1.6),vy:rand(-2.2,-.4),life:rand(.7,1.4),max:1.4,color:i%2?p.pal.trim:'#ffffff',size:2,grav:.05,sway:rand(2,5)});
 }
-function explode(x,y,ownerIdx){
+function explode(x,y,ownerIdx,ownerTeam){
   G.shake=Math.max(G.shake,8);G.hitstop=Math.max(G.hitstop,.05);
   fx('boom',x,y,'#ffb703');
   spawnParticles(x,y,'#fb7185',26,3.2,1,1);
@@ -1367,6 +1397,7 @@ function explode(x,y,ownerIdx){
   spawnParticles(x,y,'#57534e',14,1.4,1.4,-1);
   G.players.forEach(p=>{
     if(!p.alive)return;
+    if(G.teamMode&&ownerTeam!=null&&p.team===ownerTeam&&p.idx!==ownerIdx)return; /* blast spares teammates */
     const d=Math.hypot(wrapDx(x,p.x+6),p.y+9-y);
     if(d<36&&p.invulnT<=0&&p.dodgeT<=0)killPlayer(p,ownerIdx,'boom');
   });
@@ -1623,7 +1654,7 @@ function stepArrows(dt){
             fx('spark',tipX,tipY,'#4ade80','BOUNCE!');
             dead=true;break;
           }
-          if(a.bomb){explode(a.x,a.y,a.owner);}
+          if(a.bomb){explode(a.x,a.y,a.owner,a.team);}
           else{a.state='stuck';a.dynIdx=s.kind?G.dyn.indexOf(s):null;
                a.x=tipX-Math.cos(a.angle)*3;a.y=tipY-Math.sin(a.angle)*3;
                spawnParticles(tipX,tipY,'#d6c9a8',4,.8,.4,1);AudioFX.play('click');}
@@ -1635,6 +1666,7 @@ function stepArrows(dt){
       for(const p of G.players){
         if(!p.alive)continue;
         if(a.owner===p.idx&&a.age<.22)continue;
+        if(G.teamMode&&a.team!=null&&p.team===a.team&&p.idx!==a.owner)continue; /* flies through teammates */
         const dx=wrapDx(a.x,p.x+6),dy=(p.y+9)-a.y;
         const hx=a.type==='big'?13:8,hy=a.type==='big'?15:11;
         if(Math.abs(dx)<hx&&Math.abs(dy)<hy){
@@ -1646,7 +1678,7 @@ function stepArrows(dt){
             G.arrows.splice(i,1);dead=true;break;
           }
           if(p.invulnT>0)continue;
-          if(a.bomb){explode(a.x,a.y,a.owner);G.arrows.splice(i,1);dead=true;break;}
+          if(a.bomb){explode(a.x,a.y,a.owner,a.team);G.arrows.splice(i,1);dead=true;break;}
           if(p.shield){killPlayer(p,a.owner,'arrow');G.arrows.splice(i,1);dead=true;break;}
           if(a.type==='laser'){
             if(p.shield){killPlayer(p,a.owner,'arrow');}
@@ -1671,6 +1703,7 @@ function stepStomps(){
       if(a===b||!b.alive)continue;
       const dx=wrapDx(a.x+6,b.x+6);
       if(Math.abs(dx)<10&&a.y+a.h>b.y-2&&a.y+a.h<b.y+10){
+        if(sameTeam(a,b)){a.vy=Math.min(a.vy,-4.2);continue;} /* teammate trampoline, never a kill */
         if(b.dodgeT>0||b.invulnT>0)continue;
         if(b.shield){b.shield=false;b.invulnT=.8;b.hitT=.35;a.vy=-5.2;fx('ring',b.x+6,b.y,'#67e8f9','SHIELD POP!');continue;}
         killPlayer(b,a.idx,'stomp');
@@ -1766,6 +1799,7 @@ function botInput(p,dt){
   /* dodge incoming arrows */
   for(const a of G.arrows){
     if(a.state!=='fly'||a.owner===p.idx)continue;
+    if(G.teamMode&&a.team!=null&&p.team===a.team)continue; /* teammate arrow passes through */
     const dx=wrapDx(a.x,p.x+6),dy=(p.y+9)-a.y,d=Math.hypot(dx,dy);
     const toward=(a.vx*dx+a.vy*dy)>0;
     if(toward&&d<58&&p.dodgeCd<=0&&Math.random()<react){
@@ -1791,7 +1825,7 @@ function botInput(p,dt){
   /* pick a goal: enemy, or arrows/chest when needed */
   let enemy=null,bestD=1e9;
   for(const q of G.players){
-    if(q===p||!q.alive)continue;
+    if(q===p||!q.alive||sameTeam(p,q))continue;
     const d=Math.hypot(wrapDx(p.x,q.x),q.y-p.y);
     if(d<bestD){bestD=d;enemy=q;}
   }
@@ -1857,17 +1891,41 @@ function botInput(p,dt){
 }
 
 /* ---------------- simulation step ---------------- */
+function roundOver(){
+  if(G.teamMode){
+    const teamsAlive=new Set(G.players.filter(p=>p.alive).map(p=>p.team));
+    return teamsAlive.size<=1;   /* one team wiped (or both: draw) */
+  }
+  return G.players.filter(p=>p.alive).length<=1;
+}
 function endRound(){
   const alive=G.players.filter(p=>p.alive);
-  const winner=alive.length===1?alive[0]:null;
-  G.winnerIdx=winner?winner.idx:-1;
-  G.players.forEach(p=>{p.streak=(winner&&p===winner)?(p.streak||0)+1:0;});
-  if(winner)winner.score++;
+  let winner=null,winners=[];
+  if(G.teamMode){
+    const teamsAlive=[...new Set(alive.map(p=>p.team))];
+    G.winnerTeam=teamsAlive.length===1?teamsAlive[0]:-1;
+    if(G.winnerTeam>=0){winners=G.players.filter(p=>p.team===G.winnerTeam);winner=alive[0]||null;
+      G.teamScores[G.winnerTeam]++;}
+    G.winnerIdx=winner?winner.idx:-1;
+  }else{
+    winner=alive.length===1?alive[0]:null;
+    winners=winner?[winner]:[];
+    G.winnerIdx=winner?winner.idx:-1;G.winnerTeam=-1;
+    if(winner)winner.score++;
+  }
+  G.players.forEach(p=>{p.streak=(winners.includes(p)&&p.alive)?(p.streak||0)+1:0;});
   G.phase='roundEnd';G.phaseT=2.3;
   G.slowmoT=winner?.85:0;
-  G.banner=winner?playerLabel(winner)+' TAKES THE ROUND!':'DRAW!';
-  G.bannerSub=winner?('Crowns: '+G.players.map(p=>playerLabel(p)+' '+p.score).join('  ·  ')
-    +(winner.streak>=2?'  ·  🔥 '+playerLabel(winner)+' x'+winner.streak+' streak!':'')):'No crown awarded';
+  if(G.teamMode){
+    G.banner=G.winnerTeam>=0?TEAM_ICONS[G.winnerTeam]+' '+TEAM_NAMES[G.winnerTeam]+' TEAM TAKES THE ROUND!':'DRAW!';
+    G.bannerSub=G.winnerTeam>=0
+      ?('🔴 RED '+G.teamScores[0]+'  ·  🔵 BLUE '+G.teamScores[1]+'  ·  first to 5')
+      :'Both teams wiped — no crown awarded';
+  }else{
+    G.banner=winner?playerLabel(winner)+' TAKES THE ROUND!':'DRAW!';
+    G.bannerSub=winner?('Crowns: '+G.players.map(p=>playerLabel(p)+' '+p.score).join('  ·  ')
+      +(winner.streak>=2?'  ·  🔥 '+playerLabel(winner)+' x'+winner.streak+' streak!':'')):'No crown awarded';
+  }
   AudioFX.play('fanfare');
   if(winner){AudioFX.play('cheer');if(winner.streak>=2)floatText(winner.x+6,winner.y-24,'🔥 ON FIRE x'+winner.streak,'#fb923c');}
   if(G.mode==='host')G.events.push({type:'fanfare',x:W/2,y:60});
@@ -1876,22 +1934,31 @@ function endRound(){
     G.particles.push({x:cx0,y:H-8,vx:(cx0<W/2?1:-1)*rand(.8,2.6),vy:rand(-4.6,-2.4),
       life:rand(.9,1.7),max:1.7,color:['#f472b6','#f5c542','#4ade80','#38bdf8','#e879f9'][i%5],
       size:2,grav:.09,sway:rand(2,4)});
-  if(winner)for(let i=0;i<40;i++)
-    G.particles.push({x:winner.x+6,y:winner.y,vx:rand(-2,2),vy:rand(-3.4,-.6),life:rand(.6,1.3),max:1.3,
+  for(const w of winners.filter(p=>p.alive))for(let i=0;i<40;i++)
+    G.particles.push({x:w.x+6,y:w.y,vx:rand(-2,2),vy:rand(-3.4,-.6),life:rand(.6,1.3),max:1.3,
       color:['#ffe066','#8ef6e4','#fb7185','#cfc4ff'][i%4],size:2,grav:.1});
 }
 function showMatchEnd(){
-  const sorted=[...G.players].sort((a,b)=>b.score-a.score);
-  const champ=sorted[0];
-  const youWon=champ&&champ.idx===G.localIdx;
-  $('endtitle').textContent=G.mode==='demo'?'MATCH OVER':(youWon?'👑 VICTORY!':'DEFEAT');
-  $('endsub').textContent=champ?(playerLabel(champ)+' is the Arrowfall champion · '+
-    G.players.map(p=>playerLabel(p)+' '+p.score).join('  ·  ')):'';
+  if(G.teamMode){
+    const wt=G.teamScores[0]>=G.teamScores[1]?0:1;
+    const me=G.players[G.localIdx];
+    const youWon=me&&me.team===wt;
+    $('endtitle').textContent=G.mode==='demo'?'MATCH OVER':(youWon?'👑 VICTORY!':'DEFEAT');
+    $('endsub').textContent=TEAM_ICONS[wt]+' '+TEAM_NAMES[wt]+' TEAM are the Arrowfall champions · 🔴 RED '+
+      G.teamScores[0]+'  ·  🔵 BLUE '+G.teamScores[1];
+  }else{
+    const sorted=[...G.players].sort((a,b)=>b.score-a.score);
+    const champ=sorted[0];
+    const youWon=champ&&champ.idx===G.localIdx;
+    $('endtitle').textContent=G.mode==='demo'?'MATCH OVER':(youWon?'👑 VICTORY!':'DEFEAT');
+    $('endsub').textContent=champ?(playerLabel(champ)+' is the Arrowfall champion · '+
+      G.players.map(p=>playerLabel(p)+' '+p.score).join('  ·  ')):'';
+  }
   $('rematch').textContent=G.mode==='guest'?'ASK REMATCH':'REMATCH';
   $('endcard').style.display='flex';
 }
 function rematch(){
-  G.players.forEach(p=>p.score=0);G.round=1;buildTour(G.startLevelIdx);
+  G.players.forEach(p=>p.score=0);G.teamScores=[0,0];G.round=1;buildTour(G.startLevelIdx);
   $('endcard').style.display='none';
   resetRound(true);
 }
@@ -1905,10 +1972,10 @@ function simulate(dt){
     if(G.phaseT<=0){
       if(G.phase==='intro'){G.phase='fight';fightFlash();}
       else if(G.phase==='roundEnd'){
-        const champ=G.players.find(p=>p.score>=5);
+        const champ=G.teamMode?(G.teamScores[0]>=5||G.teamScores[1]>=5):G.players.find(p=>p.score>=5);
         if(champ){
           G.phase='matchEnd';G.phaseT=999;
-          if(G.mode==='demo'){G.players.forEach(p=>p.score=0);G.round=1;resetRound(false);}
+          if(G.mode==='demo'){G.players.forEach(p=>p.score=0);G.teamScores=[0,0];G.round=1;resetRound(false);}
           else showMatchEnd();
         }else{G.round++;resetRound(true);}
       }
@@ -1918,14 +1985,14 @@ function simulate(dt){
   G.players.forEach(p=>{
     let input;
     if(p.isBot)input=botInput(p,dt);
-    else if(p.isGuest)input=Net.guestInput;
+    else if(p.isGuest)input=p.remoteInput||{x:0,y:0,jump:false,dodge:false,shoot:false};
     else input=human||{x:0,y:0,jump:false,dodge:false,shoot:false};
     stepPlayer(p,input,dt);
   });
   if(G.phase==='fight'||G.phase==='roundEnd'){
     stepArrows(dt);stepStomps();stepChest(dt);
   }
-  if(G.phase==='fight'&&G.players.length>1&&G.players.filter(p=>p.alive).length<=1)endRound();
+  if(G.phase==='fight'&&G.players.length>1&&roundOver())endRound();
   stepFx(dt);
   /* ambient particles, per level */
   const amb=curLevel().ambient;
@@ -3116,7 +3183,7 @@ function tintedSprite(p,spr){
 
 function drawArcherSprite(p,spr,blink){
   const run=p.grounded&&Math.abs(p.vx)>.4;
-  const winner=(G.phase==='roundEnd'||G.phase==='matchEnd')&&p.idx===G.winnerIdx;
+  const winner=(G.phase==='roundEnd'||G.phase==='matchEnd')&&(G.teamMode?(p.alive&&p.team===G.winnerTeam):p.idx===G.winnerIdx);
   /* --- procedural animation by state --- */
   let bob=0,rot=0,sx=1,sy=1,ox=0,oy=0;
   if(winner){ /* victory dance */
@@ -3237,6 +3304,13 @@ function drawArcher(p){
     const d=clamp(1-(groundY-(p.y+p.h))/130,.15,.55);
     ctx.globalAlpha=d;ctx.fillStyle='#000';
     ctx.beginPath();ctx.ellipse(p.x+6,groundY+2,8,2.4,0,0,TAU);ctx.fill();ctx.globalAlpha=1;
+  }
+  if(G.teamMode&&p.team!=null){ /* team ring so sides read at a glance */
+    ctx.globalAlpha=.9;ctx.strokeStyle=TEAM_COLORS[p.team];ctx.lineWidth=2;
+    ctx.beginPath();ctx.ellipse(p.x+6,p.y+p.h+2,10,3.2,0,0,TAU);ctx.stroke();
+    ctx.globalAlpha=.28;ctx.fillStyle=TEAM_COLORS[p.team];
+    ctx.beginPath();ctx.ellipse(p.x+6,p.y+p.h+2,10,3.2,0,0,TAU);ctx.fill();
+    ctx.globalAlpha=1;
   }
   const blink=p.invulnT>0&&p.dodgeT<=0&&Math.floor(G.time*16)%2===0;
   const spr=p.spriteImg;
@@ -3370,9 +3444,16 @@ function drawArcher(p){
   if(p.invisT>0&&p.idx!==G.localIdx)return; /* cloak hides name + pips */
   /* name + arrow pips + power icons */
   ctx.font='bold 6px "Courier New",monospace';ctx.textAlign='center';
-  ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillText(playerLabel(p),p.x+7,p.y-21);
-  ctx.fillStyle=p.idx===G.localIdx?'#ffe9b0':'#e6defc';
-  ctx.fillText(playerLabel(p),p.x+6,p.y-22);
+  if(G.teamMode&&p.team!=null){
+    const lw=ctx.measureText(playerLabel(p)).width+8;
+    ctx.fillStyle=TEAM_COLORS[p.team];
+    ctx.fillRect(p.x+6-lw/2,p.y-27,lw,9);
+    ctx.fillStyle='#fff';ctx.fillText(playerLabel(p),p.x+6,p.y-20.5);
+  }else{
+    ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillText(playerLabel(p),p.x+7,p.y-21);
+    ctx.fillStyle=p.idx===G.localIdx?'#ffe9b0':'#e6defc';
+    ctx.fillText(playerLabel(p),p.x+6,p.y-22);
+  }
   for(let i=0;i<p.arrows;i++){const ax=p.x+6-(p.arrows*5-2)/2+i*5;px(ax,p.y-18,3,1,p.arrowType==='bomb'?'#fb7185':p.arrowType==='laser'?'#67e8f9':p.arrowType==='bounce'?'#4ade80':'#ffe9b0');px(ax+3,p.y-19,1,3,'#fff');}
   const icons=[];
   const typeIcon={bomb:['B','#fb7185'],laser:['⚡','#67e8f9'],triple:['⋔','#c4b5fd'],bounce:['↩','#4ade80'],big:['➶','#fbbf24']}[p.arrowType];
@@ -3393,6 +3474,24 @@ function drawCrown(x,y,color,filled){
 }
 function drawHUD(){
   if(G.mode==='demo')return;
+  if(G.teamMode){
+    const chipW=Math.min(168,(W-16)/2);
+    [0,1].forEach(t=>{
+      const x=W/2+(t===0?-chipW-4:4);
+      const members=G.players.filter(p=>p.team===t);
+      ctx.fillStyle='rgba(10,9,32,.62)';ctx.fillRect(x,4,chipW,23);
+      ctx.strokeStyle=TEAM_COLORS[t];ctx.lineWidth=2;ctx.strokeRect(x+1,5,chipW-2,21);
+      px(x+4,7,chipW-8,3,TEAM_COLORS[t]);
+      ctx.textAlign='left';ctx.font='bold 7px "Courier New",monospace';
+      ctx.fillStyle='#f4ecd8';
+      ctx.fillText(TEAM_NAMES[t]+' '+members.map(p=>playerLabel(p)+(p.alive?'':' ✕')).join(' + '),x+5,19);
+      for(let i=0;i<5;i++)drawCrown(x+5+i*12,20,TEAM_COLORS[t],i<G.teamScores[t]);
+    });
+    ctx.font='bold 7px "Courier New",monospace';ctx.textAlign='center';
+    ctx.fillStyle='rgba(230,222,252,.85)';
+    ctx.fillText('ROUND '+G.round+' · '+curLevel().name+' '+curLevel().flag,W/2,36);
+    return;
+  }
   const n=G.players.length,chipW=n>=4?88:(n===3?104:118),total=n*chipW+(n-1)*5;
   let x=(W-total)/2;
   ctx.textAlign='left';
@@ -4199,15 +4298,27 @@ function draw(){
   if(G.slowmoT>0){ctx.fillStyle='rgba(70,40,140,.13)';ctx.fillRect(0,0,W,H);}
 }
 
-/* ---------------- online (PeerJS, host authoritative) ---------------- */
+/* ---------------- online (PeerJS, host authoritative, up to 4P) ----------------
+   Star topology: the host peer accepts up to 3 guests on the same room
+   code / invite link. Guests take slots P2/P3/P4 in join order, send
+   inputs + character picks to the host, and the host broadcasts compact
+   snapshots (~20Hz) to everyone. Late joins are lobby-only. A guest who
+   drops mid-match hands their archer to a bot so the match continues. */
 const Net={
-  peer:null,conn:null,code:'',isHost:false,guestInput:{x:0,y:0,jump:false,dodge:false,shoot:false},
-  sendT:0,started:false,
-  lobby:false,          /* connected, match not started yet — both can still pick */
-  guestCharId:null,     /* host's copy of the guest's chosen character */
-  hostCharId:null,      /* guest's copy of the host's chosen character */
-  hostLevelName:null,   /* guest's copy of the host's chosen arena */
+  peer:null,conn:null,code:'',isHost:false,
+  sendT:0,started:false,lobby:false,
+  slots:null,            /* host: [{kind:'host'|'guest'|'empty'|'bot',charId,conn,input}] x4 */
+  lobbySlots:null,       /* guest: host's derived slot list (bots included) */
+  mySlot:1,              /* guest: 1..3 (P2..P4); host is always slot 0 */
+  onlineMode:'ffa',      /* 'ffa' | 'teams' — host chooses, guests mirror */
+  fillBots:false,        /* host toggle: bots fill empty slots (always on in TEAMS) */
+  hostCharId:null,hostLevelName:null,rejected:false,
 };
+function emptySlot(){return{kind:'empty',charId:null,conn:null,input:null};}
+function resetSlots(){
+  Net.slots=[{kind:'host',charId:selectedCharId,conn:null,input:null},emptySlot(),emptySlot(),emptySlot()];
+}
+resetSlots();
 let toastTimer=null;
 function toast(msg,ms){
   const t=$('toast');t.textContent=msg;t.classList.add('show');
@@ -4229,84 +4340,169 @@ const PUBLIC_GAME_URL='https://detectivetachi.github.io/arrowfall-arena/';
 function inviteLink(code){
   return PUBLIC_GAME_URL+'?room='+encodeURIComponent((code||'').trim().toUpperCase());
 }
+function guestSlots(){return Net.slots.map((s,i)=>({s,i})).filter(o=>o.s.kind==='guest'&&o.s.conn);}
+function guestCount(){return guestSlots().length;}
+function fillEffective(){return Net.onlineMode==='teams'||Net.fillBots;}
+function syncOnlineControls(){
+  document.querySelectorAll('#onlinemode button').forEach(b=>
+    b.classList.toggle('on',b.dataset.v===Net.onlineMode));
+  $('fillbots').checked=Net.fillBots;
+}
 function closeNet(){
+  try{guestSlots().forEach(o=>o.s.conn.close());}catch(_){}
   try{if(Net.conn)Net.conn.close();}catch(_){}
   try{if(Net.peer)Net.peer.destroy();}catch(_){}
-  Net.peer=null;Net.conn=null;Net.code='';Net.started=false;Net.lobby=false;
-  Net.guestCharId=null;Net.hostCharId=null;Net.hostLevelName=null;
-  Net.guestInput={x:0,y:0,jump:false,dodge:false,shoot:false};
+  Net.peer=null;Net.conn=null;Net.code='';Net.isHost=false;
+  Net.started=false;Net.lobby=false;Net.lobbySlots=null;Net.mySlot=1;
+  Net.hostCharId=null;Net.hostLevelName=null;Net.rejected=false;
+  resetSlots();
   $('copycode').style.display='none';
   $('startonline').style.display='none';
   $('lobbybar').classList.remove('show');
+  syncOnlineControls();
+}
+function broadcast(obj){
+  guestSlots().forEach(o=>{try{if(o.s.conn.open)o.s.conn.send(obj);}catch(_){}});
 }
 function sendNet(obj){
+  if(Net.isHost){broadcast(obj);return;}
   try{if(Net.conn&&Net.conn.open)Net.conn.send(obj);}catch(_){}
 }
-/* ---- online lobby: both players pick their own archer before the fight ----
-   Guest announces its pick in a hello on connect and again on every change
-   in the character row; host mirrors it in the lobby bar and spawns the
-   guest as that character. Host broadcasts its own pick the same way, so
-   the guest sees who they are facing. Picking the same archer is allowed —
-   P1/P2 tags tell them apart. */
+/* Slot list as everyone sees it: empty slots become bots when fill is on
+   (always in TEAMS, so 2v2 is really 2v2 even with 2-3 humans). */
+function derivedSlots(){
+  if(!Net.isHost){
+    if(Net.lobbySlots)return Net.lobbySlots;
+    const fb=[{kind:'host',charId:Net.hostCharId},{kind:'empty',charId:null},
+              {kind:'empty',charId:null},{kind:'empty',charId:null}];
+    fb[Net.mySlot]={kind:'guest',charId:selectedCharId};
+    return fb;
+  }
+  const humanIds=Net.slots.filter(s=>s.kind==='host'||s.kind==='guest')
+    .map(s=>s.kind==='host'?selectedCharId:s.charId).filter(Boolean);
+  let pool=botRoster().filter(c=>!humanIds.includes(c.id));
+  if(!pool.length)pool=botRoster();
+  let bi=0;
+  return Net.slots.map((sl,i)=>{
+    if(i===0)return{kind:'host',charId:selectedCharId};
+    if(sl.kind==='guest')return{kind:'guest',charId:sl.charId};
+    if(sl.kind==='bot')return{kind:'bot',charId:sl.charId};
+    if(fillEffective()&&pool.length)return{kind:'bot',charId:pool[bi++%pool.length].id};
+    return{kind:'empty',charId:null};
+  });
+}
+/* ---- online lobby: 4 slots, everyone picks their own archer ----
+   Guests announce their pick in a hello on connect and again on every
+   change; the host mirrors all slots/mode/arena back to every guest.
+   Picking the same archer is allowed — P-tags tell everyone apart. */
 function lobbyBar(html){
   const bar=$('lobbybar');bar.innerHTML=html;bar.classList.add('show');
 }
+function renderLobby(){
+  const slots=derivedSlots();
+  const my=Net.isHost?0:Net.mySlot;
+  const teams=Net.onlineMode==='teams';
+  const cards=slots.map((sl,i)=>{
+    const ch=sl.charId?charById(sl.charId):null;
+    const who=sl.kind==='empty'?'EMPTY':(ch?ch.name:'PICKING…');
+    const role=i===my?'YOU':sl.kind==='host'?'HOST':sl.kind==='guest'?'FRIEND':sl.kind==='bot'?'BOT':'WAITING…';
+    const cls='lobbyslot'+(sl.kind==='empty'?' empty':'')+(sl.kind==='bot'?' bot':'')+
+      (i===my?' you':'')+(teams?' team'+teamOfSlot(i):'');
+    const ptag='P'+(i+1)+(teams?' · '+TEAM_ICONS[teamOfSlot(i)]+' '+TEAM_NAMES[teamOfSlot(i)]:'');
+    return '<div class="'+cls+'"><div class="ptag">'+ptag+'</div>'+
+      '<div class="who">'+who+'</div><div class="role">'+role+'</div></div>';
+  }).join('');
+  const arena=Net.isHost
+    ?(LEVELS[selectedLevelIdx].flag+' '+LEVELS[selectedLevelIdx].name+(G.worldTour?' · 🌍 world tour':''))
+    :(Net.hostLevelName||'host is choosing…');
+  lobbyBar('🏹 <b>ONLINE LOBBY · '+(teams?'TEAMS 2V2':'FREE-FOR-ALL')+'</b>'+
+    '<div class="lobbyslots">'+cards+'</div>'+
+    'Arena: <b>'+arena+'</b><br>'+
+    (Net.isHost
+      ?(guestCount()?'Change archer/arena/mode, then tap START MATCH when ready.'
+                    :'Share the invite link — up to 3 friends join as P2–P4.')
+      :'Pick your archer below — the host starts when everyone is ready.'));
+  $('startonline').style.display=(Net.isHost&&Net.lobby&&!Net.started&&guestCount()>=1)?'block':'none';
+}
 function lobbyStatusHost(){
-  const me=selectedChar();
-  const guest=Net.guestCharId?charById(Net.guestCharId):null;
-  const lv=LEVELS[selectedLevelIdx];
-  lobbyBar('🏹 <b>ONLINE LOBBY</b><br>P1 YOU: <b>'+me.name+'</b> <span class="vs">vs</span> P2 FRIEND: <b>'+
-    (guest?guest.name:'picking…')+'</b>'+
-    (guest&&guest.id===me.id?'<br>Same archer! P1/P2 tags will tell you apart.':'')+
-    '<br>Arena: <b>'+lv.flag+' '+lv.name+'</b>'+(G.worldTour?' · 🌍 world tour shuffles all 30':'')+
-    '<br>Change your archer or arena above, then tap START MATCH when ready.');
-  netStatus('Friend joined as <b>'+(guest?guest.name:'…')+'</b> (P2) — tap START MATCH when you are both ready.');
-  $('startonline').style.display='block';
+  renderLobby();
+  const n=guestCount();
+  if(!n)netStatus('Room code <span class="code">'+Net.code+'</span><br>Tap COPY INVITE LINK and send it to up to 3 friends — they pick their archers when they join.');
+  else{
+    const names=guestSlots().map(o=>'P'+(o.i+1)+' '+(o.s.charId?charById(o.s.charId).name:'picking…')).join(' · ');
+    netStatus(names+' joined — tap START MATCH when ready.'+
+      (Net.onlineMode==='teams'?' Empty slots fill with bots for 2v2.':''));
+  }
 }
 function lobbyStatusGuest(){
-  const me=selectedChar();
-  const host=Net.hostCharId?charById(Net.hostCharId):null;
-  lobbyBar('🏹 <b>ONLINE LOBBY</b><br>P1 HOST: <b>'+(host?host.name:'…')+'</b> <span class="vs">vs</span> P2 YOU: <b>'+me.name+'</b>'+
-    (host&&host.id===me.id?'<br>Same archer! P1/P2 tags will tell you apart.':'')+
-    (Net.hostLevelName?'<br>Arena: <b>'+Net.hostLevelName+'</b>':'')+
-    '<br>Pick your archer below — the host starts when you are both ready.');
-  netStatus('Connected! You are <b>'+me.name+'</b> (P2) — pick your character above, waiting for host to start…');
+  renderLobby();
+  netStatus('Connected! You are <b>'+selectedChar().name+'</b> (P'+(Net.mySlot+1)+') — pick your character above, waiting for host to start…');
 }
-function sendLobby(){ /* host -> guest: host archer + chosen arena */
+function lobbyPayload(slot){
   const lv=LEVELS[selectedLevelIdx];
-  sendNet({type:'lobby',hostCharId:selectedCharId,hostName:selectedChar().name,
-    guestCharId:Net.guestCharId,levelId:lv.id,levelName:lv.flag+' '+lv.name,
-    worldTour:G.worldTour});
+  return{type:'lobby',slots:derivedSlots(),yourSlot:slot,mode:Net.onlineMode,
+    fillBots:Net.fillBots,hostCharId:selectedCharId,hostName:selectedChar().name,
+    levelId:lv.id,levelName:lv.flag+' '+lv.name,worldTour:G.worldTour};
+}
+function sendLobby(){ /* host -> each guest: slots (with their own slot), mode, arena */
+  guestSlots().forEach(o=>{try{if(o.s.conn.open)o.s.conn.send(lobbyPayload(o.i));}catch(_){}});
 }
 function sendMyChar(type){ /* guest -> host: my pick (hello on join, char on change) */
   sendNet({type:type||'char',charId:selectedCharId,name:selectedChar().name});
 }
-function applyGuestChar(d){
+function setOnlineMode(mode,fromUI){
+  if(mode!=='ffa'&&mode!=='teams')return;
+  if(fromUI&&Net.lobby&&!Net.isHost){
+    toast('The host picks the mode — '+(Net.onlineMode==='teams'?'TEAMS 2V2':'FFA'),2600);
+    syncOnlineControls();return;
+  }
+  Net.onlineMode=mode;syncOnlineControls();
+  if(Net.isHost&&Net.lobby){lobbyStatusHost();sendLobby();}
+}
+function setFillBots(v,fromUI){
+  if(fromUI&&Net.lobby&&!Net.isHost){
+    toast('The host controls bot fill.',2600);syncOnlineControls();return;
+  }
+  Net.fillBots=!!v;syncOnlineControls();
+  if(Net.isHost&&Net.lobby){lobbyStatusHost();sendLobby();}
+}
+function applyGuestChar(slotIdx,d){
   const ch=ROSTER.find(c=>c.id===(d&&d.charId));
-  if(!ch)return; /* unknown id from another version: keep the fallback */
-  const changed=Net.guestCharId!==ch.id;
-  Net.guestCharId=ch.id;
-  if(Net.started&&G.mode==='host'&&G.players[1]){
-    /* late change (or rematch pick): swap player 2 in place — the next
-       snapshot carries charId+name, so the guest sees it too */
-    const p=G.players[1];
-    p.charId=ch.id;p.name=ch.name;p.pal=ch;p.spriteImg=ch.img;
+  const sl=Net.slots[slotIdx];
+  if(!ch||!sl||sl.kind!=='guest')return;
+  const changed=sl.charId!==ch.id;
+  sl.charId=ch.id;
+  if(Net.started&&G.mode==='host'){
+    const p=G.players.find(q=>q.slot===slotIdx);
+    if(p){p.charId=ch.id;p.name=ch.name;p.pal=ch;p.spriteImg=ch.img;}
   }else if(Net.lobby){
     lobbyStatusHost();sendLobby();
-    if(changed)toast('Your friend picked '+ch.name+' (P2)',2200);
+    if(changed)toast('P'+(slotIdx+1)+' picked '+ch.name,2200);
   }
 }
+function sanitizeInput(d){
+  const n=v=>{v=parseFloat(v);return isFinite(v)?clamp(v,-1,1):0;};
+  return{x:n(d&&d.x),y:n(d&&d.y),jump:!!(d&&d.jump),dodge:!!(d&&d.dodge),
+    shoot:!!(d&&d.shoot),analog:!!(d&&d.analog)};
+}
 function snapshot(){
-  return {type:'state',w:W,h:H,levelIdx:G.levelIdx,levelId:curLevel().id,
-    phase:G.phase,phaseT:G.phaseT,round:G.round,banner:G.banner,bannerSub:G.bannerSub,
-    winnerIdx:G.winnerIdx,shake:G.shake,time:G.time,envT:G.envT,
+  const r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
+  return{type:'state',w:W,h:H,levelIdx:G.levelIdx,levelId:curLevel().id,
+    phase:G.phase,phaseT:r3(G.phaseT),round:G.round,banner:G.banner,bannerSub:G.bannerSub,
+    winnerIdx:G.winnerIdx,winnerTeam:G.winnerTeam,teamMode:G.teamMode,teamScores:G.teamScores.slice(),
+    shake:r2(G.shake),time:r3(G.time),envT:r3(G.envT),
     players:G.players.map(p=>({
-      name:p.name,charId:p.charId,idx:p.idx,x:p.x,y:p.y,vx:p.vx,vy:p.vy,facing:p.facing,aim:p.aim,aiming:p.aiming,
-      alive:p.alive,arrows:p.arrows,score:p.score,grounded:p.grounded,runPh:p.runPh,squash:p.squash,
-      dodgeT:p.dodgeT,invulnT:p.invulnT,shield:p.shield,bombT:p.bombT,wingsT:p.wingsT,bootsT:p.bootsT,arrowType:p.arrowType,invisT:p.invisT,magnetT:p.magnetT,hitT:p.hitT,shootT:p.shootT,spawnT:p.spawnT,wallFlipT:p.wallFlipT,sliding:p.sliding,deadT:p.deadT,
+      name:p.name,charId:p.charId,idx:p.idx,slot:p.slot,team:p.team,isBot:p.isBot,
+      x:r2(p.x),y:r2(p.y),vx:r2(p.vx),vy:r2(p.vy),facing:p.facing,aim:r3(p.aim),aiming:p.aiming,
+      alive:p.alive,arrows:p.arrows,score:p.score,grounded:p.grounded,runPh:r2(p.runPh),squash:r2(p.squash),
+      dodgeT:r3(p.dodgeT),invulnT:r3(p.invulnT),shield:p.shield,bombT:r2(p.bombT),wingsT:r2(p.wingsT),
+      bootsT:r2(p.bootsT),arrowType:p.arrowType,invisT:r2(p.invisT),magnetT:r2(p.magnetT),
+      hitT:r3(p.hitT),shootT:r3(p.shootT),spawnT:r3(p.spawnT),wallFlipT:r3(p.wallFlipT),
+      sliding:p.sliding,deadT:r2(p.deadT),
     })),
-    arrows:G.arrows.map(a=>({id:a.id,x:a.x,y:a.y,angle:a.angle,state:a.state,bomb:a.bomb,type:a.type,owner:a.owner})),
-    chest:G.chest?{x:G.chest.x,y:G.chest.y,landed:G.chest.landed,ph:G.chest.ph}:null,
+    arrows:G.arrows.map(a=>({id:a.id,x:r2(a.x),y:r2(a.y),angle:r3(a.angle),state:a.state,
+      bomb:a.bomb,type:a.type,owner:a.owner,team:(a.team!=null?a.team:null)})),
+    chest:G.chest?{x:r2(G.chest.x),y:r2(G.chest.y),landed:G.chest.landed,ph:r2(G.chest.ph)}:null,
     envCrumble:G.envCrumble,
     events:G.events.splice(0),
   };
@@ -4319,22 +4515,30 @@ function applySnapshot(s){
   const prevPhase=G.phase;
   G.mode='guest';G.phase=s.phase;G.phaseT=s.phaseT;G.round=s.round;
   G.banner=s.banner;G.bannerSub=s.bannerSub;G.winnerIdx=s.winnerIdx;
-  G.shake=Math.max(G.shake,s.shake||0);G.time=s.time;G.localIdx=1;
+  G.winnerTeam=(s.winnerTeam!=null?s.winnerTeam:-1);
+  G.teamMode=!!s.teamMode;
+  if(Array.isArray(s.teamScores))G.teamScores=[s.teamScores[0]|0,s.teamScores[1]|0];
+  G.shake=Math.max(G.shake,s.shake||0);G.time=s.time;
   if(typeof s.envT==='number')G.envT=s.envT;
   if(!first&&prevPhase==='intro'&&s.phase==='fight')fightFlash();
   if(first){
-    G.players=s.players.map((sp,i)=>makePlayer(i,{name:sp.name,charId:sp.charId,bot:i>1}));
-    Net.lobby=false;$('lobbybar').classList.remove('show');
+    G.players=s.players.map((sp,i)=>makePlayer(i,{name:sp.name,charId:sp.charId,
+      bot:!!sp.isBot,slot:(sp.slot!=null?sp.slot:i),team:(sp.team!=null?sp.team:null)}));
+    Net.lobby=false;Net.started=true;$('lobbybar').classList.remove('show');
     $('menu').style.display='none';document.body.classList.add('playing');
-    showHint(); /* no start toast over the arena — the lobby already named both archers */
+    showHint(); /* no start toast over the arena — the lobby already named everyone */
   }
+  /* my archer is the one in my lobby slot (FFA may compact empty slots) */
+  const mine=G.players.findIndex(p=>p.slot===Net.mySlot);
+  G.localIdx=mine>=0?mine:Math.min(1,G.players.length-1);
   s.players.forEach((sp,i)=>{
     const p=G.players[i];if(!p)return;
     if(sp.charId&&sp.charId!==p.charId){const ch=charById(sp.charId);p.charId=ch.id;p.pal=ch;p.spriteImg=ch.img;}
     Object.assign(p,{name:sp.name,vx:sp.vx,vy:sp.vy,facing:sp.facing,aim:sp.aim,aiming:sp.aiming,
+      slot:(sp.slot!=null?sp.slot:p.slot),team:(sp.team!=null?sp.team:null),isBot:!!sp.isBot,
       alive:sp.alive,arrows:sp.arrows,score:sp.score,grounded:sp.grounded,runPh:sp.runPh,squash:sp.squash,
       dodgeT:sp.dodgeT,invulnT:sp.invulnT,shield:sp.shield,bombT:sp.bombT,wingsT:sp.wingsT,bootsT:sp.bootsT,arrowType:sp.arrowType||'normal',invisT:sp.invisT||0,magnetT:sp.magnetT||0,hitT:sp.hitT||0,shootT:sp.shootT||0,spawnT:sp.spawnT||0,wallFlipT:sp.wallFlipT||0,sliding:!!sp.sliding,deadT:sp.deadT||0});
-    if(first||s.phase==='intro'||Math.abs(wrapDx(p.x,sp.x))>90||Math.abs(p.y-sp.y)>90){p.x=sp.x;p.y=sp.y;} /* snap to spawn for the countdown — no sliding into place */
+    if(first||s.phase==='intro'||Math.abs(wrapDx(p.x,sp.x))>90||Math.abs(p.y-sp.y)>90){p.x=sp.x;p.y=sp.y;} /* snap to spawn for the countdown */
     p.tx=sp.x;p.ty=sp.y;
   });
   G.arrows=s.arrows.map(a=>({...a,vx:0,vy:0,age:0,wraps:0,tx:a.x,ty:a.y}));
@@ -4346,21 +4550,21 @@ function applySnapshot(s){
   if(G.phase!=='matchEnd')$('endcard').style.display='none';
 }
 function hostStartMatch(){
-  if(Net.started||!Net.conn)return;
-  const fill=$('fillbots').checked;
-  /* the guest's own pick; hooded fallback only for an old client that
-     never sent a hello */
-  const guestChar=Net.guestCharId?charById(Net.guestCharId):hoodedRoster()[0];
-  const configs=[{char:selectedChar()},{char:guestChar,guest:true}];
-  if(fill)botRoster().filter(c=>c.id!==guestChar.id).slice(0,2)
-    .forEach(ch=>configs.push({char:ch,bot:true}));
+  if(Net.started||!Net.isHost)return;
+  if(guestCount()<1){toast('Wait for a friend to join first!',2800);return;}
+  const teams=Net.onlineMode==='teams';
+  const configs=[];
+  derivedSlots().forEach((sl,i)=>{
+    if(sl.kind==='empty')return;               /* FFA without fill: 2-4 humans only */
+    const ch=sl.charId?charById(sl.charId):hoodedRoster()[0];
+    configs.push({char:ch,slot:i,team:teams?teamOfSlot(i):null,
+      guest:sl.kind==='guest',bot:sl.kind==='bot'});
+  });
   Net.lobby=false;$('lobbybar').classList.remove('show');
   $('startonline').style.display='none';
-  startMatch(configs,'host');
+  startMatch(configs,'host',{teamMode:teams});
   Net.started=true;
-  /* first snapshot goes out on the next frame; send one now so the guest
-     drops straight into the arena as their chosen archer */
-  sendNet(snapshot()); /* no start toast over the arena — lobby + banner say it */
+  broadcast(snapshot()); /* guests drop straight into the synced countdown */
 }
 let peerLoading=false;
 function ensurePeer(cb){
@@ -4375,50 +4579,73 @@ function ensurePeer(cb){
 }
 function createRoom(){AudioFX.init();ensurePeer(createRoomInner);}
 function createRoomInner(){
-  closeNet();
-  Net.code=makeCode();Net.isHost=true;
+  const mode=Net.onlineMode,fill=Net.fillBots;
+  closeNet();Net.onlineMode=mode;Net.fillBots=fill;syncOnlineControls();
+  Net.code=makeCode();Net.isHost=true;Net.lobby=true;Net.started=false;
+  resetSlots();
   netStatus('Creating room…');
   $('createroom').disabled=true;
   Net.peer=new Peer(peerId(Net.code),{debug:0});
   Net.peer.on('open',()=>{
     $('createroom').disabled=false;
-    netStatus('Room code <span class="code">'+Net.code+'</span><br>Tap COPY INVITE LINK and send it to your friend — they pick their archer when they join, then you tap START MATCH.');
     $('copycode').style.display='block';
+    lobbyStatusHost();
   });
   Net.peer.on('connection',conn=>{
-    if(Net.conn){try{conn.close();}catch(_){}return;}
-    Net.conn=conn;
+    /* lobby-only joins, max 3 guests — everyone else gets a polite no */
+    const slotIdx=Net.slots.findIndex((s,i)=>i>0&&s.kind==='empty');
+    if(Net.started||slotIdx<0){
+      const reason=Net.started?'started':'full';
+      conn.on('open',()=>{
+        try{conn.send({type:'full',reason});}catch(_){}
+        setTimeout(()=>{try{conn.close();}catch(_){}},350);
+      });
+      return;
+    }
+    Net.slots[slotIdx]={kind:'guest',charId:null,conn,
+      input:{x:0,y:0,jump:false,dodge:false,shoot:false}};
     conn.on('open',()=>{
-      /* lobby first, not an instant start: the guest gets to pick (and
-         change) their archer, the host taps START MATCH when both ready */
-      Net.lobby=true;Net.started=false;Net.guestCharId=null;
+      Net.lobby=true;
       lobbyStatusHost();sendLobby();
-      toast('Your friend joined! They are picking their archer…',2800);
+      toast('P'+(slotIdx+1)+' joined! They are picking their archer…',2800);
       const panel=document.querySelector('#menu .panel');
-      if(panel)panel.scrollTop=0; /* lobby bar + character row in view */
+      if(panel)panel.scrollTop=0; /* lobby slots + character row in view */
     });
     conn.on('data',d=>{
       if(!d)return;
-      if(d.type==='hello'||d.type==='char')applyGuestChar(d);
-      else if(d.type==='input')Net.guestInput=d.input;
+      if(d.type==='hello'||d.type==='char')applyGuestChar(slotIdx,d);
+      else if(d.type==='input'){
+        const inp=sanitizeInput(d.input);
+        Net.slots[slotIdx].input=inp;
+        const p=G.players.find(q=>q.slot===slotIdx);
+        if(p&&p.isGuest)p.remoteInput=inp;
+      }
       else if(d.type==='rematch'&&G.phase==='matchEnd')rematch();
     });
-    conn.on('close',()=>{
-      if(G.mode==='host'){toast('Rival disconnected.',3200);backToMenu();}
-      else if(Net.lobby){ /* left before the fight: reopen the room */
-        Net.conn=null;Net.lobby=false;Net.guestCharId=null;
-        $('startonline').style.display='none';$('lobbybar').classList.remove('show');
-        netStatus('Your friend left the lobby — room code <span class="code">'+Net.code+'</span> is still open, waiting for them to rejoin…');
-        toast('Your friend left the lobby.',2800);
-      }
-    });
-    conn.on('error',()=>toast('Connection hiccup with rival.',2600));
+    conn.on('close',()=>handleGuestDisconnect(slotIdx,conn));
+    conn.on('error',()=>toast('Connection hiccup with P'+(slotIdx+1)+'.',2600));
   });
   Net.peer.on('error',err=>{
     $('createroom').disabled=false;
     if(err&&err.type==='unavailable-id'){createRoom();return;}
     netStatus('Could not create room ('+(err&&err.type||'network')+'). Try again.');
   });
+}
+function handleGuestDisconnect(slotIdx,conn){
+  const sl=Net.slots[slotIdx];
+  if(!sl||sl.conn!==conn)return;
+  if(Net.started&&G.mode==='host'){
+    /* mid-match drop: a bot takes over that archer, match continues */
+    const p=G.players.find(q=>q.slot===slotIdx);
+    Net.slots[slotIdx]={kind:'bot',charId:sl.charId,conn:null,input:null};
+    if(p){p.isGuest=false;p.isBot=true;
+      p.remoteInput={x:0,y:0,jump:false,dodge:false,shoot:false};}
+    toast('P'+(slotIdx+1)+' disconnected — a bot takes over their archer.',3200);
+  }else if(Net.lobby){
+    Net.slots[slotIdx]=emptySlot();
+    lobbyStatusHost();sendLobby();
+    toast('P'+(slotIdx+1)+' left the lobby.',2800);
+  }
 }
 function joinRoom(code){
   AudioFX.init();
@@ -4441,21 +4668,37 @@ function joinRoomInner(code){
       lobbyStatusGuest();
       $('joinroom').disabled=false;
       const panel=document.querySelector('#menu .panel');
-      if(panel)panel.scrollTop=0; /* lobby bar + character row in view */
+      if(panel)panel.scrollTop=0; /* lobby slots + character row in view */
     });
     conn.on('data',d=>{
       if(!d)return;
       if(d.type==='state')applySnapshot(d);
       else if(d.type==='lobby'){
         if(ROSTER.some(c=>c.id===d.hostCharId))Net.hostCharId=d.hostCharId;
+        if(Array.isArray(d.slots)&&d.slots.length===4){
+          Net.lobbySlots=d.slots.map(sl=>({
+            kind:['host','guest','bot','empty'].includes(sl&&sl.kind)?sl.kind:'empty',
+            charId:ROSTER.some(c=>c.id===(sl&&sl.charId))?sl.charId:null}));
+        }
+        if(d.yourSlot>=1&&d.yourSlot<=3)Net.mySlot=d.yourSlot;
+        if(d.mode==='ffa'||d.mode==='teams')Net.onlineMode=d.mode;
+        if(typeof d.fillBots==='boolean')Net.fillBots=d.fillBots;
+        syncOnlineControls();
         if(d.levelName)Net.hostLevelName=d.levelName+(d.worldTour?' · 🌍 world tour':'');
         if(Net.lobby)lobbyStatusGuest();
+      }
+      else if(d.type==='full'){
+        const msg=d.reason==='started'
+          ?'That match already started — joins are lobby-only. Ask the host for a fresh room, or wait for the next lobby.'
+          :'That room is full (4 players). Ask the host to start, or join another room.';
+        closeNet();netStatus(msg);toast(msg,4200);
       }
     });
     conn.on('close',()=>{
       $('joinroom').disabled=false;
-      if(G.mode==='guest'){toast('Host disconnected.',3200);backToMenu();}
-      else{
+      if(Net.rejected)return;
+      if(G.mode==='guest'&&Net.started){toast('Host disconnected.',3200);backToMenu();}
+      else if(Net.lobby){
         Net.lobby=false;Net.hostCharId=null;$('lobbybar').classList.remove('show');
         netStatus('Room closed or code not found. Check the code and retry.');
       }
@@ -4505,9 +4748,9 @@ ROSTER.forEach(ch=>{
     refreshCharSelect();
     if(G.mode==='demo')startDemo();  /* hero joins the backdrop duel */
     /* online lobby: tell the other phone about the new pick right away */
-    if(Net.lobby&&Net.conn&&Net.conn.open){
-      if(Net.isHost){lobbyStatusHost();sendLobby();}
-      else{sendMyChar('char');lobbyStatusGuest();}
+    if(Net.lobby){
+      if(Net.isHost){Net.slots[0].charId=selectedCharId;lobbyStatusHost();sendLobby();}
+      else if(Net.conn&&Net.conn.open){sendMyChar('char');lobbyStatusGuest();}
     }
   });
   $('charSelect').appendChild(b);
@@ -4522,7 +4765,7 @@ const REGIONS=[
 ];
 let levelRegion='all',levelQuery='';
 function pickLevel(i,scroll){
-  if(Net.lobby&&Net.conn&&Net.conn.open&&!Net.isHost){
+  if(Net.lobby&&!Net.isHost){
     toast('The host picks the arena — '+(Net.hostLevelName||'waiting…'),2600);
     return;
   }
@@ -4630,6 +4873,13 @@ segWire('worldtour',v=>{
 });
 segWire('botcount',v=>botCount=v);
 segWire('bots',v=>G.difficulty=v);
+document.querySelectorAll('#onlinemode button').forEach(b=>b.addEventListener('click',()=>{
+  AudioFX.init();AudioFX.play('click');setOnlineMode(b.dataset.v,true);
+}));
+$('fillbots').addEventListener('change',e=>{
+  AudioFX.init();AudioFX.play('click');setFillBots(e.target.checked,true);
+});
+syncOnlineControls();
 
 async function goFullscreenPortrait(){
   try{
@@ -4653,11 +4903,11 @@ $('joincode').addEventListener('keydown',e=>{if(e.key==='Enter')joinRoom($('join
 $('copycode').addEventListener('click',async()=>{
   if(!Net.code){toast('Create a room first!');return;}
   const text=inviteLink(Net.code);
-  try{await navigator.clipboard.writeText(text);toast('Invite link copied — send it to your friend!');}
+  try{await navigator.clipboard.writeText(text);toast('Invite link copied — send it to up to 3 friends!');}
   catch(_){
     const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);
     ta.select();
-    try{document.execCommand('copy');toast('Invite link copied — send it to your friend!');}
+    try{document.execCommand('copy');toast('Invite link copied — send it to up to 3 friends!');}
     catch(__){toast(text,6000);}
     ta.remove();
   }
@@ -4670,7 +4920,7 @@ $('endmenu').addEventListener('click',()=>{AudioFX.init();backToMenu();});
 $('rematch').addEventListener('click',()=>{
   AudioFX.init();
   if(G.mode==='guest'){
-    if(Net.conn&&Net.conn.open){Net.conn.send({type:'rematch'});toast('Rematch requested — waiting for host…');}
+    if(Net.conn&&Net.conn.open){sendNet({type:'rematch'});toast('Rematch requested — waiting for host…');}
   }else rematch();
 });
 function wireVolume(id,outId,setter){
@@ -4734,9 +4984,13 @@ function frame(now){
     let guard=0;
     while(acc>=STEP&&guard++<5){simulate(STEP);acc-=STEP;}
     if(guard>=5)acc=0;
-    if(G.mode==='host'&&Net.conn&&Net.conn.open){
+    if(G.mode==='host'){
       Net.sendT-=dt;
-      if(Net.sendT<=0){Net.sendT=1/30;Net.conn.send(snapshot());}
+      if(Net.sendT<=0){
+        Net.sendT=1/20; /* ~20Hz compact snapshots to every guest */
+        if(guestCount())broadcast(snapshot());
+        else G.events.length=0; /* everyone dropped: bots finish the match */
+      }
     }
   }
   draw();
