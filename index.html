@@ -159,6 +159,17 @@
   #netstatus{font-size:14px;color:#5eead4;min-height:18px;margin-top:6px;line-height:1.25}
   #netstatus .code{font-weight:700;color:#ffe9b0;font-size:15px;letter-spacing:3px}
   #copycode{display:none;margin-top:6px;width:100%}
+  #startonline{display:none}
+  /* online lobby: both archers, shown above the character row so a guest
+     who just tapped an invite link sees who they are and can still pick */
+  #lobbybar{
+    display:none;margin:0 0 8px;padding:8px 10px;text-align:center;
+    background:rgba(10,9,32,.85);border:2px solid #000;outline:2px solid #12c2a0;border-radius:5px;
+    box-shadow:0 3px 0 #000;font-size:14px;line-height:1.45;color:#cfc4ff;
+  }
+  #lobbybar.show{display:block}
+  #lobbybar b{color:#ffe9b0}
+  #lobbybar .vs{color:#5eead4;font-weight:700}
   details{margin-top:9px;text-align:left;background:rgba(10,9,32,.78);border:2px solid #000;outline:1px solid #4c3f7d;border-radius:4px;padding:6px 10px}
   summary{font-weight:700;font-size:10px;color:#ffe9b0;cursor:pointer;padding:6px 0;min-height:30px;letter-spacing:.08em}
   details .how{font-size:15px;line-height:1.35;color:#e6defc}
@@ -313,6 +324,7 @@
               <div id="heroTag">Glasses on, bow drawn — that's you!</div>
             </div>
           </div>
+          <div id="lobbybar" role="status" aria-live="polite"></div>
           <div id="charSelect" role="group" aria-label="Choose your character"></div>
           <div id="levelSelect" role="group" aria-label="Choose your arena"></div>
           <div id="tourRow">
@@ -342,7 +354,9 @@
                 <button id="joinroom" class="chipbtn" style="font-size:11px">JOIN</button>
               </div>
               <label class="check"><input type="checkbox" id="fillbots"> Fill arena with 2 bots too</label>
+              <div class="lbl">Pick your character above — your friend picks theirs when they join.</div>
               <div id="netstatus"></div>
+              <button id="startonline" class="bigbtn">▶ START MATCH</button>
               <button id="copycode" class="chipbtn">COPY INVITE LINK</button>
             </div>
           </div>
@@ -723,6 +737,11 @@ function makePlayer(idx,cfg){
     ai:{cool:rand(.6,1.6),holdT:0,holdDur:.35,aimX:1,aimY:0,jumpPulse:0,dodgePulse:0,strafe:1,strafeT:0,thinkT:0,tx:0,ty:0},
     tx:0,ty:0,
   };
+}
+/* Both online players may pick the same archer — then P1/P2 tags tell
+   them apart everywhere a name is shown. */
+function playerLabel(p){
+  return G.players.some(q=>q!==p&&q.charId===p.charId)?p.name+' P'+(p.idx+1):p.name;
 }
 function resetRound(intro){
   applyLevel(G.worldTour?G.startLevelIdx+G.round-1:selectedLevelIdx);
@@ -1501,8 +1520,8 @@ function endRound(){
   if(winner)winner.score++;
   G.phase='roundEnd';G.phaseT=2.3;
   G.slowmoT=winner?.85:0;
-  G.banner=winner?winner.name+' TAKES THE ROUND!':'DRAW!';
-  G.bannerSub=winner?('Crowns: '+G.players.map(p=>p.name+' '+p.score).join('  ·  ')):'No crown awarded';
+  G.banner=winner?playerLabel(winner)+' TAKES THE ROUND!':'DRAW!';
+  G.bannerSub=winner?('Crowns: '+G.players.map(p=>playerLabel(p)+' '+p.score).join('  ·  ')):'No crown awarded';
   AudioFX.play('fanfare');
   if(G.mode==='host')G.events.push({type:'fanfare',x:W/2,y:60});
   if(winner)for(let i=0;i<40;i++)
@@ -1514,8 +1533,8 @@ function showMatchEnd(){
   const champ=sorted[0];
   const youWon=champ&&champ.idx===G.localIdx;
   $('endtitle').textContent=G.mode==='demo'?'MATCH OVER':(youWon?'👑 VICTORY!':'DEFEAT');
-  $('endsub').textContent=champ?(champ.name+' is the Arrowfall champion · '+
-    G.players.map(p=>p.name+' '+p.score).join('  ·  ')):'';
+  $('endsub').textContent=champ?(playerLabel(champ)+' is the Arrowfall champion · '+
+    G.players.map(p=>playerLabel(p)+' '+p.score).join('  ·  ')):'';
   $('rematch').textContent=G.mode==='guest'?'ASK REMATCH':'REMATCH';
   $('endcard').style.display='flex';
 }
@@ -2132,9 +2151,9 @@ function drawArcher(p){
   if(p.invisT>0&&p.idx!==G.localIdx)return; /* cloak hides name + pips */
   /* name + arrow pips + power icons */
   ctx.font='bold 6px "Courier New",monospace';ctx.textAlign='center';
-  ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillText(p.name,p.x+7,p.y-21);
+  ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillText(playerLabel(p),p.x+7,p.y-21);
   ctx.fillStyle=p.idx===G.localIdx?'#ffe9b0':'#e6defc';
-  ctx.fillText(p.name,p.x+6,p.y-22);
+  ctx.fillText(playerLabel(p),p.x+6,p.y-22);
   for(let i=0;i<p.arrows;i++){const ax=p.x+6-(p.arrows*5-2)/2+i*5;px(ax,p.y-18,3,1,p.arrowType==='bomb'?'#fb7185':p.arrowType==='laser'?'#67e8f9':p.arrowType==='bounce'?'#4ade80':'#ffe9b0');px(ax+3,p.y-19,1,3,'#fff');}
   const icons=[];
   const typeIcon={bomb:['B','#fb7185'],laser:['⚡','#67e8f9'],triple:['⋔','#c4b5fd'],bounce:['↩','#4ade80'],big:['➶','#fbbf24']}[p.arrowType];
@@ -2164,7 +2183,7 @@ function drawHUD(){
     px(x+4,8,9,9,p.pal.hood);px(x+6,10,5,4,'#241a2e');px(x+8,11,2,2,'#fff');
     ctx.font='bold 7px "Courier New",monospace';
     ctx.fillStyle=p.alive?'#f4ecd8':'#8a84a8';
-    ctx.fillText(p.name.slice(0,6),x+16,12);
+    ctx.fillText(playerLabel(p).slice(0,9),x+16,12);
     for(let i=0;i<5;i++)drawCrown(x+16+i*12,14,p.pal.hood,i<p.score);
     if(!p.alive){ctx.fillStyle='#fb7185';ctx.font='bold 9px "Courier New",monospace';ctx.fillText('✕',x+chipW-12,14);}
     x+=chipW+5;
@@ -2780,6 +2799,9 @@ function draw(){
 const Net={
   peer:null,conn:null,code:'',isHost:false,guestInput:{x:0,y:0,jump:false,dodge:false,shoot:false},
   sendT:0,started:false,
+  lobby:false,          /* connected, match not started yet — both can still pick */
+  guestCharId:null,     /* host's copy of the guest's chosen character */
+  hostCharId:null,      /* guest's copy of the host's chosen character */
 };
 let toastTimer=null;
 function toast(msg,ms){
@@ -2805,9 +2827,63 @@ function inviteLink(code){
 function closeNet(){
   try{if(Net.conn)Net.conn.close();}catch(_){}
   try{if(Net.peer)Net.peer.destroy();}catch(_){}
-  Net.peer=null;Net.conn=null;Net.code='';Net.started=false;
+  Net.peer=null;Net.conn=null;Net.code='';Net.started=false;Net.lobby=false;
+  Net.guestCharId=null;Net.hostCharId=null;
   Net.guestInput={x:0,y:0,jump:false,dodge:false,shoot:false};
   $('copycode').style.display='none';
+  $('startonline').style.display='none';
+  $('lobbybar').classList.remove('show');
+}
+function sendNet(obj){
+  try{if(Net.conn&&Net.conn.open)Net.conn.send(obj);}catch(_){}
+}
+/* ---- online lobby: both players pick their own archer before the fight ----
+   Guest announces its pick in a hello on connect and again on every change
+   in the character row; host mirrors it in the lobby bar and spawns the
+   guest as that character. Host broadcasts its own pick the same way, so
+   the guest sees who they are facing. Picking the same archer is allowed —
+   P1/P2 tags tell them apart. */
+function lobbyBar(html){
+  const bar=$('lobbybar');bar.innerHTML=html;bar.classList.add('show');
+}
+function lobbyStatusHost(){
+  const me=selectedChar();
+  const guest=Net.guestCharId?charById(Net.guestCharId):null;
+  lobbyBar('🏹 <b>ONLINE LOBBY</b><br>P1 YOU: <b>'+me.name+'</b> <span class="vs">vs</span> P2 FRIEND: <b>'+
+    (guest?guest.name:'picking…')+'</b>'+
+    (guest&&guest.id===me.id?'<br>Same archer! P1/P2 tags will tell you apart.':'')+
+    '<br>Change your archer above, then tap START MATCH when ready.');
+  netStatus('Friend joined as <b>'+(guest?guest.name:'…')+'</b> (P2) — tap START MATCH when you are both ready.');
+  $('startonline').style.display='block';
+}
+function lobbyStatusGuest(){
+  const me=selectedChar();
+  const host=Net.hostCharId?charById(Net.hostCharId):null;
+  lobbyBar('🏹 <b>ONLINE LOBBY</b><br>P1 HOST: <b>'+(host?host.name:'…')+'</b> <span class="vs">vs</span> P2 YOU: <b>'+me.name+'</b>'+
+    (host&&host.id===me.id?'<br>Same archer! P1/P2 tags will tell you apart.':'')+
+    '<br>Pick your archer below — the host starts when you are both ready.');
+  netStatus('Connected! You are <b>'+me.name+'</b> (P2) — pick your character above, waiting for host to start…');
+}
+function sendLobby(){ /* host -> guest: who the host is playing */
+  sendNet({type:'lobby',hostCharId:selectedCharId,hostName:selectedChar().name,guestCharId:Net.guestCharId});
+}
+function sendMyChar(type){ /* guest -> host: my pick (hello on join, char on change) */
+  sendNet({type:type||'char',charId:selectedCharId,name:selectedChar().name});
+}
+function applyGuestChar(d){
+  const ch=ROSTER.find(c=>c.id===(d&&d.charId));
+  if(!ch)return; /* unknown id from another version: keep the fallback */
+  const changed=Net.guestCharId!==ch.id;
+  Net.guestCharId=ch.id;
+  if(Net.started&&G.mode==='host'&&G.players[1]){
+    /* late change (or rematch pick): swap player 2 in place — the next
+       snapshot carries charId+name, so the guest sees it too */
+    const p=G.players[1];
+    p.charId=ch.id;p.name=ch.name;p.pal=ch;p.spriteImg=ch.img;
+  }else if(Net.lobby){
+    lobbyStatusHost();sendLobby();
+    if(changed)toast('Your friend picked '+ch.name+' (P2)',2200);
+  }
 }
 function snapshot(){
   return {type:'state',w:W,h:H,levelIdx:G.levelIdx,
@@ -2833,8 +2909,10 @@ function applySnapshot(s){
   G.shake=Math.max(G.shake,s.shake||0);G.time=s.time;G.localIdx=1;
   if(first){
     G.players=s.players.map((sp,i)=>makePlayer(i,{name:sp.name,charId:sp.charId,bot:i>1}));
+    Net.lobby=false;$('lobbybar').classList.remove('show');
     $('menu').style.display='none';document.body.classList.add('playing');
-    toast('Connected! You are GUEST — '+(s.players[0]?s.players[0].name:'your rival')+' is waiting.',3000);showHint();
+    toast('Fight! You are '+(s.players[1]?s.players[1].name:selectedChar().name)+' (P2) vs '+
+      (s.players[0]?s.players[0].name:'your rival')+' (P1).',3000);showHint();
   }
   s.players.forEach((sp,i)=>{
     const p=G.players[i];if(!p)return;
@@ -2854,14 +2932,22 @@ function applySnapshot(s){
   if(G.phase!=='matchEnd')$('endcard').style.display='none';
 }
 function hostStartMatch(){
+  if(Net.started||!Net.conn)return;
   const fill=$('fillbots').checked;
-  const guestChar=hoodedRoster()[0];
-  const configs=[{char:selectedChar()},{name:'GUEST',char:guestChar,guest:true}];
-  if(fill)botRoster().filter(c=>c!==guestChar).slice(0,2)
+  /* the guest's own pick; hooded fallback only for an old client that
+     never sent a hello */
+  const guestChar=Net.guestCharId?charById(Net.guestCharId):hoodedRoster()[0];
+  const configs=[{char:selectedChar()},{char:guestChar,guest:true}];
+  if(fill)botRoster().filter(c=>c.id!==guestChar.id).slice(0,2)
     .forEach(ch=>configs.push({char:ch,bot:true}));
+  Net.lobby=false;$('lobbybar').classList.remove('show');
+  $('startonline').style.display='none';
   startMatch(configs,'host');
   Net.started=true;
-  toast('Guest connected — '+selectedChar().name+', fight! Room '+Net.code,2800);
+  /* first snapshot goes out on the next frame; send one now so the guest
+     drops straight into the arena as their chosen archer */
+  sendNet(snapshot());
+  toast('P1 '+selectedChar().name+' vs P2 '+guestChar.name+' — fight! Room '+Net.code,2800);
 }
 let peerLoading=false;
 function ensurePeer(cb){
@@ -2883,19 +2969,35 @@ function createRoomInner(){
   Net.peer=new Peer(peerId(Net.code),{debug:0});
   Net.peer.on('open',()=>{
     $('createroom').disabled=false;
-    netStatus('Room code <span class="code">'+Net.code+'</span><br>Tap COPY INVITE LINK and send it to your friend — waiting for them to join…');
+    netStatus('Room code <span class="code">'+Net.code+'</span><br>Tap COPY INVITE LINK and send it to your friend — they pick their archer when they join, then you tap START MATCH.');
     $('copycode').style.display='block';
   });
   Net.peer.on('connection',conn=>{
     if(Net.conn){try{conn.close();}catch(_){}return;}
     Net.conn=conn;
-    conn.on('open',()=>hostStartMatch());
+    conn.on('open',()=>{
+      /* lobby first, not an instant start: the guest gets to pick (and
+         change) their archer, the host taps START MATCH when both ready */
+      Net.lobby=true;Net.started=false;Net.guestCharId=null;
+      lobbyStatusHost();sendLobby();
+      toast('Your friend joined! They are picking their archer…',2800);
+      const panel=document.querySelector('#menu .panel');
+      if(panel)panel.scrollTop=0; /* lobby bar + character row in view */
+    });
     conn.on('data',d=>{
-      if(d&&d.type==='input')Net.guestInput=d.input;
-      if(d&&d.type==='rematch'&&G.phase==='matchEnd')rematch();
+      if(!d)return;
+      if(d.type==='hello'||d.type==='char')applyGuestChar(d);
+      else if(d.type==='input')Net.guestInput=d.input;
+      else if(d.type==='rematch'&&G.phase==='matchEnd')rematch();
     });
     conn.on('close',()=>{
       if(G.mode==='host'){toast('Rival disconnected.',3200);backToMenu();}
+      else if(Net.lobby){ /* left before the fight: reopen the room */
+        Net.conn=null;Net.lobby=false;Net.guestCharId=null;
+        $('startonline').style.display='none';$('lobbybar').classList.remove('show');
+        netStatus('Your friend left the lobby — room code <span class="code">'+Net.code+'</span> is still open, waiting for them to rejoin…');
+        toast('Your friend left the lobby.',2800);
+      }
     });
     conn.on('error',()=>toast('Connection hiccup with rival.',2600));
   });
@@ -2920,12 +3022,29 @@ function joinRoomInner(code){
   Net.peer.on('open',()=>{
     const conn=Net.peer.connect(peerId(code),{reliable:true});
     Net.conn=conn;
-    conn.on('open',()=>{netStatus('Connected! Waiting for host to start…');$('joinroom').disabled=false;});
-    conn.on('data',d=>{if(d&&d.type==='state')applySnapshot(d);});
+    conn.on('open',()=>{
+      Net.lobby=true;Net.hostCharId=null;
+      sendMyChar('hello'); /* tell the host which archer I picked */
+      lobbyStatusGuest();
+      $('joinroom').disabled=false;
+      const panel=document.querySelector('#menu .panel');
+      if(panel)panel.scrollTop=0; /* lobby bar + character row in view */
+    });
+    conn.on('data',d=>{
+      if(!d)return;
+      if(d.type==='state')applySnapshot(d);
+      else if(d.type==='lobby'){
+        if(ROSTER.some(c=>c.id===d.hostCharId))Net.hostCharId=d.hostCharId;
+        if(Net.lobby)lobbyStatusGuest();
+      }
+    });
     conn.on('close',()=>{
       $('joinroom').disabled=false;
       if(G.mode==='guest'){toast('Host disconnected.',3200);backToMenu();}
-      else netStatus('Room closed or code not found. Check the code and retry.');
+      else{
+        Net.lobby=false;Net.hostCharId=null;$('lobbybar').classList.remove('show');
+        netStatus('Room closed or code not found. Check the code and retry.');
+      }
     });
     conn.on('error',()=>{netStatus('Could not reach that room. Check the code.');$('joinroom').disabled=false;});
   });
@@ -2971,6 +3090,11 @@ ROSTER.forEach(ch=>{
     selectedCharId=ch.id;
     refreshCharSelect();
     if(G.mode==='demo')startDemo();  /* hero joins the backdrop duel */
+    /* online lobby: tell the other phone about the new pick right away */
+    if(Net.lobby&&Net.conn&&Net.conn.open){
+      if(Net.isHost){lobbyStatusHost();sendLobby();}
+      else{sendMyChar('char');lobbyStatusGuest();}
+    }
   });
   $('charSelect').appendChild(b);
 });
@@ -3028,6 +3152,7 @@ $('startsolo').addEventListener('click',()=>{
   if(matchMedia('(pointer:coarse)').matches)goFullscreenPortrait();
 });
 $('createroom').addEventListener('click',createRoom);
+$('startonline').addEventListener('click',()=>{AudioFX.init();AudioFX.play('click');hostStartMatch();});
 $('joinroom').addEventListener('click',()=>joinRoom($('joincode').value));
 $('joincode').addEventListener('keydown',e=>{if(e.key==='Enter')joinRoom($('joincode').value);e.stopPropagation();});
 $('copycode').addEventListener('click',async()=>{
@@ -3061,7 +3186,9 @@ $('mutebtn').addEventListener('click',()=>{
 $('fsbtn').addEventListener('click',()=>{AudioFX.init();goFullscreenPortrait();});
 $('startbtn').addEventListener('click',()=>{
   AudioFX.init();AudioFX.play('click');
-  if($('menu').style.display!=='none')$('startsolo').click();
+  if(Net.lobby&&Net.isHost)hostStartMatch();       /* deck START starts the online match */
+  else if(Net.lobby)toast('Waiting for the host to start… pick your archer!');
+  else if($('menu').style.display!=='none')$('startsolo').click();
   else if($('endcard').style.display==='flex')$('rematch').click();
   else backToMenu();
 });
@@ -3122,7 +3249,7 @@ try{
   const room=new URLSearchParams(location.search).get('room');
   if(room&&room.trim().length===5){
     $('joincode').value=room.trim().toUpperCase();
-    netStatus('Invite found — joining room <span class="code">'+room.trim().toUpperCase()+'</span>…');
+    netStatus('Invite found — joining room <span class="code">'+room.trim().toUpperCase()+'</span>… Pick your archer above; you can change it in the lobby.');
     setTimeout(()=>joinRoom(room),600);
   }
 }catch(_){}
